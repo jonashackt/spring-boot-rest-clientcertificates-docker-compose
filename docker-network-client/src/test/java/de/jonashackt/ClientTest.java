@@ -1,6 +1,5 @@
 package de.jonashackt;
 
-import org.apache.http.HttpStatus;
 import org.junit.ClassRule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -31,7 +30,7 @@ public class ClientTest {
 		when()
 			.get("http://localhost:8080/secretservers")
 		.then()
-			.statusCode(HttpStatus.SC_OK)
+			.statusCode(200)
 			.assertThat()
 				.body(containsString("Both Servers called - Alice said 'Alice answering!' & Tom replied 'Tom answering!'."));
 	}
