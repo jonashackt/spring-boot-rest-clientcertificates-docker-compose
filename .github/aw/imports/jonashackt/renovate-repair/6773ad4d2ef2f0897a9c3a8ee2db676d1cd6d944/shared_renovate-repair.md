@@ -1,5 +1,5 @@
 ---
-# Shared part of the Renovate-repair agent. No "on:", "permissions:", "engine:" or "skills:" here: the consuming repo keeps those in its thin workflow (see README), gh-aw cannot import them.
+# Shared part of the Renovate-repair agent. No "on:", "permissions:", "engine.id" or "skills:" here: the consuming repo keeps those in its thin workflow (see README), gh-aw cannot import them. The model, its price, the cost caps and the detection model are imported (block below) and can be overridden per repository in the thin workflow.
 import-schema:
   stack:
     type: string
@@ -24,6 +24,27 @@ import-schema:
       type: string
     required: true
     description: "Files the agent may change although gh-aw protects them by default, e.g. /package.json, /package-lock.json"
+
+# Default model: Qwen 4 35B-A3B through Requesty, about 30 to 37 times cheaper per token than Sonnet (see docs/cost-reduction.md). A consumer that needs more capability adds `engine.model: claude-sonnet-5` and `max-ai-credits: 600` to its thin workflow, the thin workflow wins over this import.
+engine:
+  model: tensorx/qwen4-35b-a3b
+
+# gh-aw knows no price for this model and would estimate it with the median of its backends (about 7 times too high in the docker-compose test: 599 instead of 82 AIC). The key is `anthropic` and not `requesty` because the API proxy writes `provider: anthropic` into every token record. USD per token as strings, Requesty list price, checked 2027-01-01 (input / output / cache read per million tokens: 0.060 / 0.360 / 0.0030). Maintained here once instead of in every consumer.
+models:
+  providers:
+    anthropic:
+      models:
+        tensorx/qwen4-35b-a3b:
+          cost:
+            input: "0.00000006"
+            output: "0.00000036"
+            cache_read: "0.000000003"
+
+# With the price above the cap is a money limit: 1 AIC = 1 cent. Observed Qwen runs: 28 AIC (small fix), 82 AIC (Spring Boot 4 migration, 271 calls). 300 is about 3.5 times the largest of them and still stops a run that goes astray. The Sonnet runs seen so far were 116 to 285 AIC, so a consumer that switches to Sonnet raises this to 600.
+max-ai-credits: 300
+
+# The Requesty router reuses prompt cache keys of the Qwen models only now and then: 6 of 7 calls were cache misses and the default of 5 consecutive misses killed a run (max_cache_misses_exceeded). A response with a cache hit resets the streak, the minimum of this field is 1 (it cannot be switched off).
+max-turn-cache-misses: 20
 
 # Check out the branch of the failed run: workflow_run jobs run on the default branch, so without this the agent only sees main and cannot reproduce the failure or push a fix. fetch-depth 0 because push-to-pull-request-branch compares origin/<branch>..<branch> and needs the history.
 checkout:
@@ -77,6 +98,9 @@ tools:
     # The consumer adds the commands its build needs (e.g. npm:*) in its own tools.bash, gh-aw concatenates the lists.
 
 safe-outputs:
+  # The detection job inherits the agent model unless pinned. A cheap model should not judge its own output, so detection stays on Sonnet (about 22 to 26 AIC per run).
+  threat-detection:
+    model: claude-sonnet-5
   # Service identity "renovate-repair" (GitHub App). Pushes with the default GITHUB_TOKEN start no workflow runs, a push with the App token does, so the fix commit itself starts CI. The client-id is public, only the private key is a secret. No "repositories" field: the minted token is limited to the repo the workflow runs in.
   github-app:
     client-id: "Iv23li50gy9aPrpDllkM"
