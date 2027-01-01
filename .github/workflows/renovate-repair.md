@@ -26,7 +26,7 @@ engine:
     ANTHROPIC_BASE_URL: https://router.eu.requesty.ai
 models:
   providers:
-    requesty:
+    anthropic:
       models:
         tensorx/qwen4-35b-a3b:
           cost:
