@@ -4,7 +4,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
-import org.testcontainers.containers.DockerComposeContainer;
+import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
 import java.io.File;
@@ -15,8 +15,8 @@ import static org.hamcrest.Matchers.containsString;
 @ContextConfiguration()
 public class ClientTest {
 
-	private static DockerComposeContainer services =
-			new DockerComposeContainer(new File("../docker-compose.yml"))
+	private static ComposeContainer services =
+			new ComposeContainer(new File("../docker-compose.yml"))
 					.withExposedService("server-alice", 8443,Wait.forListeningPort())
 					.withExposedService("server-tom", 8443, Wait.forListeningPort())
 					.withExposedService("client-bob", 8080, Wait.forHttp("/swagger-ui.html").forStatusCode(200));
