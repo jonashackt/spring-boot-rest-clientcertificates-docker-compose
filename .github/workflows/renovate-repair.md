@@ -18,6 +18,7 @@ permissions:
   actions: read
 timeout-minutes: 30
 max-ai-credits: 600
+max-turn-cache-misses: 20
 engine:
   id: claude
   model: tensorx/qwen4-35b-a3b
