@@ -1,5 +1,5 @@
 ---
-# Shared part of the Renovate-repair agent. No "on:", "permissions:", "engine.id" or "skills:" here: the consuming repo keeps those in its thin workflow (see README), gh-aw cannot import them. The model, its price, the cost caps and the detection model are imported (block below) and can be overridden per repository in the thin workflow.
+# Shared part of the Renovate-repair agent. No "on:", "if:", "permissions:", "concurrency:", "timeout-minutes:" or "skills:" here: the consuming repo keeps those in its thin workflow (see README). Tested with gh-aw v1.4.8: gh-aw rejects imported permissions and silently ignores imported timeout-minutes, concurrency and skills (the lock file just lacks them). The engine (Claude Code against Requesty), the model, its price, the cost caps and the detection model are imported (blocks below) and can be overridden per repository in the thin workflow. The gh-aw docs say the engine cannot be imported, v1.4.8 accepts it, test/compile.sh guards that. Because of that a thin workflow must NOT carry its own engine.id: gh-aw fails with "multiple engine fields found" (moved here with v0.2.2).
 import-schema:
   stack:
     type: string
@@ -25,9 +25,13 @@ import-schema:
     required: true
     description: "Files the agent may change although gh-aw protects them by default, e.g. /package.json, /package-lock.json"
 
-# Default model: Qwen 4 35B-A3B through Requesty, about 30 to 37 times cheaper per token than Sonnet (see docs/cost-reduction.md). A consumer that needs more capability adds `engine.model: claude-sonnet-5` and `max-ai-credits: 600` to its thin workflow, the thin workflow wins over this import.
+# Default engine: Claude Code against the Anthropic-compatible Requesty router, model Qwen 4 35B-A3B, about 30 to 37 times cheaper per token than Sonnet (see docs/cost-reduction.md). A consumer that needs more capability adds `engine.model: claude-sonnet-5` and `max-ai-credits: 600` to its thin workflow, the thin workflow wins over this import.
 engine:
+  id: claude
   model: tensorx/qwen4-35b-a3b
+  model-catalog: false
+  env:
+    ANTHROPIC_BASE_URL: https://router.eu.requesty.ai
 
 # gh-aw knows no price for this model and would estimate it with the median of its backends (about 7 times too high in the docker-compose test: 599 instead of 82 AIC). The key is `anthropic` and not `requesty` because the API proxy writes `provider: anthropic` into every token record. USD per token as strings, Requesty list price, checked 2027-01-01 (input / output / cache read per million tokens: 0.060 / 0.360 / 0.0030). Maintained here once instead of in every consumer.
 models:
