@@ -29,7 +29,7 @@ tools:
   bash:
     - "mvn:*"
 skills:
-  - jonashackt/renovate-repair/skills/dependency-upgrade-repair@v0.2
+  - jonashackt/renovate-repair/skills/dependency-upgrade-repair@v0.2.1
 imports:
   - uses: jonashackt/renovate-repair/shared/renovate-repair.md@v0.2
     with:
