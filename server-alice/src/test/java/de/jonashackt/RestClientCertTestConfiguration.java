@@ -1,9 +1,12 @@
 package de.jonashackt;
 
-import org.apache.http.client.HttpClient;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.ssl.SSLContextBuilder;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+import org.apache.hc.core5.ssl.SSLContextBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
@@ -22,16 +25,24 @@ public class RestClientCertTestConfiguration {
 
         SSLContext sslContext = SSLContextBuilder
                 .create()
-                .loadKeyMaterial(ResourceUtils.getFile("classpath:alice-keystore.p12"), alicePassword, alicePassword)
-                .loadTrustMaterial(ResourceUtils.getFile("classpath:alice-truststore.jks"), alicePassword)
+                .loadKeyMaterial(ResourceUtils.getFile("classpath:alice-keystore.p12").toPath(), alicePassword, alicePassword)
+                .loadTrustMaterial(ResourceUtils.getFile("classpath:alice-truststore.jks").toPath(), alicePassword)
                 .build();
 
-        HttpClient client = HttpClients.custom()
-                .setSSLContext(sslContext)
+        CloseableHttpClient client = HttpClients
+                .custom()
+                .setConnectionManager(connectionManager(sslContext))
                 .build();
 
         return builder
                 .requestFactory(() ->  new HttpComponentsClientHttpRequestFactory(client))
+                .build();
+    }
+
+    private PoolingHttpClientConnectionManager connectionManager(SSLContext sslContext) {
+        return PoolingHttpClientConnectionManagerBuilder
+                .create()
+                .setTlsSocketStrategy(new DefaultClientTlsStrategy(sslContext))
                 .build();
     }
 }

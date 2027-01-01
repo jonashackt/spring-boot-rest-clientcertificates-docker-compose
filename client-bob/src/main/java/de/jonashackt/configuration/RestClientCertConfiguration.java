@@ -1,7 +1,7 @@
 package de.jonashackt.configuration;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.http.ssl.SSLContextBuilder;
+import org.apache.hc.core5.ssl.SSLContextBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

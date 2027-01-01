@@ -1,7 +1,10 @@
 package de.jonashackt.client;
 
-import org.apache.http.client.HttpClient;
-import org.apache.http.impl.client.HttpClients;
+import org.apache.hc.client5.http.classic.HttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -35,8 +38,13 @@ public class ServerClientImpl implements ServerClient {
     }
 
     private HttpComponentsClientHttpRequestFactory createHttpComponentsClientHttpRequestFactory(SSLContext sslContext) {
+        PoolingHttpClientConnectionManager connectionManager = PoolingHttpClientConnectionManagerBuilder
+                .create()
+                .setTlsSocketStrategy(new DefaultClientTlsStrategy(sslContext))
+                .build();
+
         HttpClient client = HttpClients.custom()
-                .setSSLContext(sslContext)
+                .setConnectionManager(connectionManager)
                 .build();
 
         return new HttpComponentsClientHttpRequestFactory(client);
